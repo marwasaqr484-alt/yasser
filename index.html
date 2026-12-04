@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>سجل الحركات والتحويلات السريع</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #064e3b;
+            --primary-mid: #047857;
+            --primary-light: #10b981;
+            --primary-glow: rgba(16, 185, 129, 0.35);
+            --accent: #059669;
+            --danger: #e11d48;
+            --warning: #d97706;
+            --bg: #ecfdf5;
+            --bg-gradient: linear-gradient(180deg, #e6f7ef 0%, #f3faf7 100%);
+            --card: rgba(255, 255, 255, 0.96);
+            --text: #0f2922;
+            --muted: #4b6b61;
+            --border: #cce8dd;
+            --shadow-soft: 0 10px 30px -5px rgba(6, 78, 59, 0.08), 0 4px 12px -2px rgba(6, 78, 59, 0.04);
+            --shadow-glow: 0 8px 25px rgba(16, 185, 129, 0.25);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Cairo', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            max-width: 100vw;
+            overflow-x: hidden;
+            background: var(--bg-gradient);
+            background-color: var(--bg);
+            color: var(--text);
+            padding-bottom: 90px;
+            min-height: 100vh;
+        }
+
+        /* Animations */
+        @keyframes fadeSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(16px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+            }
+            50% {
+                box-shadow: 0 0 0 6px rgba(52, 211, 153, 0);
+            }
+        }
+
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+
+        @keyframes floatLight {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(-15px, 10px) scale(1.08); }
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, #022c22 0%, #064e3b 48%, #047857 100%);
+            color: white;
+            padding: 20px 16px 24px;
+            border-bottom-left-radius: 28px;
+            border-bottom-right-radius: 28px;
+            box-shadow: 0 12px 32px rgba(4, 120, 87, 0.28), inset 0 -1px 0 rgba(255, 255, 255, 0.15);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        header::before {
+            content: "";
+            position: absolute;
+            top: -40%;
+            right: -15%;
+            width: 240px;
+            height: 240px;
+            background: radial-gradient(circle, rgba(52, 211, 153, 0.28) 0%, transparent 70%);
+            pointer-events: none;
+            animation: floatLight 7s ease-in-out infinite;
+        }
+
+        header::after {
+            content: "";
+            position: absolute;
+            bottom: -50%;
+            left: -10%;
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.22) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 16px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .header-top h1 {
+            font-size: clamp(1.02rem, 4.3vw, 1.28rem);
+            font-weight: 800;
+            line-height: 1.3;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            letter-spacing: -0.2px;
+        }
+
+        .sync-badge {
+            background: rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            padding: 5px 12px;
+            border-radius: 24px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+            flex-shrink: 0;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            background: #34d399;
+            border-radius: 50%;
+            display: inline-block;
+            animation: pulseGlow 2s infinite;
+        }
+
+        /* Summary Cards */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .sum-card {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.07));
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            padding: 12px 14px;
+            border-radius: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            min-width: 0;
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+        }
+
+        .sum-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16), 0 0 15px rgba(52, 211, 153, 0.25);
+        }
+
+        .sum-card span {
+            font-size: 0.74rem;
+            opacity: 0.92;
+            display: block;
+            margin-bottom: 2px;
+            color: #d1fae5;
+        }
+
+        .sum-card strong {
+            font-size: clamp(0.98rem, 4vw, 1.18rem);
+            font-weight: 800;
+            display: block;
+            overflow-wrap: anywhere;
+            color: #ffffff;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+        }
+
+        /* Container */
+        .container {
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 16px 14px;
+        }
+
+        /* Form Card */
+        .card {
+            background: var(--card);
+            border-radius: 22px;
+            padding: 18px 16px;
+            box-shadow: var(--shadow-soft), inset 0 1px 0 #ffffff;
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+            width: 100%;
+            position: relative;
+            animation: fadeSlideUp 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+            transition: box-shadow 0.3s ease;
+        }
+
+        .card:focus-within {
+            box-shadow: 0 14px 35px -5px rgba(4, 120, 87, 0.14), 0 0 0 1px rgba(16, 185, 129, 0.2);
+        }
+
+        .card-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+            margin-bottom: 16px;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Type Selector Pills */
+        .type-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .type-btn {
+            padding: 12px 8px;
+            min-height: 48px;
+            border: 1.5px solid var(--border);
+            border-radius: 14px;
+            background: #f4fbf8;
+            font-size: clamp(0.78rem, 3.3vw, 0.86rem);
+            font-weight: 700;
+            color: var(--muted);
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1.3;
+            box-shadow: 0 2px 5px rgba(6, 78, 59, 0.03);
+        }
+
+        .type-btn:active {
+            transform: scale(0.96);
+        }
+
+        .type-btn.active {
+            transform: translateY(-2px);
+            font-weight: 800;
+        }
+
+        .type-btn.active[data-type="in"] {
+            border-color: #10b981;
+            background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+            color: #047857;
+            box-shadow: 0 6px 16px rgba(16, 185, 129, 0.22);
+        }
+
+        .type-btn.active[data-type="out"] {
+            border-color: #f43f5e;
+            background: linear-gradient(135deg, #fff1f2, #ffe4e6);
+            color: #be123c;
+            box-shadow: 0 6px 16px rgba(244, 63, 94, 0.18);
+        }
+
+        .type-btn.active[data-type="rep"] {
+            border-color: #0d9488;
+            background: linear-gradient(135deg, #f0fdfa, #ccfbf1);
+            color: #0f766e;
+            box-shadow: 0 6px 16px rgba(13, 148, 136, 0.2);
+        }
+
+        .type-btn.active[data-type="note"] {
+            border-color: #f59e0b;
+            background: linear-gradient(135deg, #fffbeb, #fef3c7);
+            color: #b45309;
+            box-shadow: 0 6px 16px rgba(245, 158, 11, 0.18);
+        }
+
+        /* Inputs */
+        .form-group {
+            margin-bottom: 14px;
+            transition: all 0.25s ease;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: var(--primary);
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select,
+        textarea {
+            width: 100%;
+            max-width: 100%;
+            padding: 13px 14px;
+            border: 1.5px solid var(--border);
+            border-radius: 14px;
+            font-size: 16px;
+            background: #f8fcfb;
+            color: var(--text);
+            transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+            box-shadow: inset 0 1px 3px rgba(6, 78, 59, 0.03);
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary-light);
+            background: #ffffff;
+            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.15), 0 4px 12px rgba(6, 78, 59, 0.06);
+        }
+
+        /* File Upload Box */
+        .upload-box {
+            border: 2px dashed #6ee7b7;
+            border-radius: 14px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            background: linear-gradient(135deg, #f0fdf4, #ecfdf5);
+            position: relative;
+            min-height: 54px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.25s ease;
+        }
+
+        .upload-box:hover {
+            border-color: var(--primary-light);
+            background: #d1fae5;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.15);
+        }
+
+        .upload-box input[type="file"] {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .upload-text {
+            font-size: 0.86rem;
+            color: var(--primary-mid);
+            font-weight: 700;
+        }
+
+        #preview-container {
+            margin-top: 14px;
+            display: none;
+            position: relative;
+            width: fit-content;
+            max-width: 100%;
+            margin-inline: auto;
+            animation: fadeSlideUp 0.3s ease;
+        }
+
+        #preview-img {
+            max-width: 100%;
+            max-height: 170px;
+            border-radius: 12px;
+            border: 2px solid #a7f3d0;
+            box-shadow: 0 6px 18px rgba(6, 78, 59, 0.12);
+            display: block;
+        }
+
+        .remove-img {
+            background: var(--danger);
+            color: white;
+            border: 2px solid white;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(225, 29, 72, 0.35);
+            transition: transform 0.2s;
+        }
+
+        .remove-img:active {
+            transform: scale(0.9);
+        }
+
+        /* Submit Button */
+        .btn-submit {
+            width: 100%;
+            min-height: 52px;
+            padding: 14px;
+            background: linear-gradient(135deg, #059669 0%, #047857 50%, #064e3b 100%);
+            background-size: 200% auto;
+            color: white;
+            border: none;
+            border-radius: 16px;
+            font-size: 1.02rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 8px 22px rgba(4, 120, 87, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-submit:hover {
+            background-position: right center;
+            box-shadow: 0 10px 28px rgba(16, 185, 129, 0.42);
+            transform: translateY(-1px);
+        }
+
+        .btn-submit:active {
+            transform: scale(0.97);
+        }
+
+        .btn-submit:disabled {
+            background: #94a3b8;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* Action Bar */
+        .actions-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 14px;
+            padding: 4px 2px;
+        }
+
+        .actions-bar h3 {
+            font-size: 1.02rem;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        .btn-export {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            border: none;
+            padding: 9px 15px;
+            min-height: 40px;
+            border-radius: 12px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28);
+            transition: all 0.25s ease;
+        }
+
+        .btn-export:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(16, 185, 129, 0.38);
+        }
+
+        .btn-export:active {
+            transform: scale(0.96);
+        }
+
+        /* Day Divider Header */
+        .day-divider {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin: 18px 0 12px;
+            animation: fadeSlideUp 0.35s ease;
+        }
+
+        .day-divider:first-child {
+            margin-top: 4px;
+        }
+
+        .day-divider::before,
+        .day-divider::after {
+            content: "";
+            flex: 1;
+            height: 1.5px;
+            background: linear-gradient(90deg, transparent, #a7f3d0, transparent);
+        }
+
+        .day-badge {
+            background: linear-gradient(135deg, #064e3b, #047857);
+            color: #ecfdf5;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            box-shadow: 0 4px 12px rgba(6, 78, 59, 0.18);
+            border: 1px solid rgba(167, 243, 208, 0.35);
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Log Items */
+        .log-item {
+            background: var(--card);
+            border-radius: 18px;
+            padding: 14px 14px;
+            margin-bottom: 11px;
+            border: 1px solid var(--border);
+            border-right: 5px solid var(--primary-mid);
+            box-shadow: 0 4px 14px rgba(6, 78, 59, 0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            width: 100%;
+            animation: fadeSlideUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .log-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(6, 78, 59, 0.1);
+        }
+
+        .log-item.in { border-right-color: #10b981; }
+        .log-item.out { border-right-color: #f43f5e; }
+        .log-item.rep { border-right-color: #0d9488; }
+        .log-item.note { border-right-color: #f59e0b; }
+
+        .log-info {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .log-info h4 {
+            font-size: 0.96rem;
+            font-weight: 800;
+            color: var(--text);
+            margin-bottom: 4px;
+            overflow-wrap: anywhere;
+        }
+
+        .log-meta {
+            font-size: 0.75rem;
+            color: var(--muted);
+            font-weight: 600;
+            margin-bottom: 6px;
+            overflow-wrap: anywhere;
+            line-height: 1.5;
+        }
+
+        .log-notes {
+            font-size: 0.83rem;
+            background: #f0fdf4;
+            border: 1px solid #dcfce7;
+            padding: 7px 11px;
+            border-radius: 10px;
+            color: #14532d;
+            overflow-wrap: anywhere;
+        }
+
+        .log-amount {
+            font-weight: 800;
+            font-size: clamp(0.9rem, 3.7vw, 1.05rem);
+            white-space: nowrap;
+            text-align: left;
+            padding: 3px 8px;
+            border-radius: 8px;
+        }
+
+        .log-amount.in {
+            color: #047857;
+            background: #d1fae5;
+        }
+
+        .log-amount.out {
+            color: #be123c;
+            background: #ffe4e6;
+        }
+
+        .log-thumb {
+            width: 62px;
+            height: 62px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin-top: 8px;
+            cursor: pointer;
+            border: 2px solid #a7f3d0;
+            box-shadow: 0 3px 10px rgba(6, 78, 59, 0.12);
+            display: block;
+            transition: transform 0.2s ease;
+        }
+
+        .log-thumb:hover {
+            transform: scale(1.06);
+        }
+
+        .btn-del {
+            background: #fef2f2;
+            border: 1px solid #fecdd3;
+            border-radius: 8px;
+            color: #e11d48;
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 8px;
+            padding: 4px 10px;
+            display: inline-block;
+            transition: all 0.2s ease;
+        }
+
+        .btn-del:hover {
+            background: #e11d48;
+            color: white;
+        }
+
+        /* Modal for Image Preview */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 44, 34, 0.88);
+            backdrop-filter: blur(6px);
+            z-index: 999;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            animation: fadeSlideUp 0.25s ease;
+        }
+
+        .modal img {
+            max-width: 100%;
+            max-height: 85vh;
+            border-radius: 16px;
+            border: 2px solid rgba(167, 243, 208, 0.4);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            object-fit: contain;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(15px);
+            background: linear-gradient(135deg, #064e3b, #047857);
+            color: white;
+            padding: 11px 22px;
+            border-radius: 30px;
+            font-size: 0.86rem;
+            font-weight: 700;
+            z-index: 1000;
+            opacity: 0;
+            transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+            pointer-events: none;
+            max-width: calc(100vw - 24px);
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(6, 78, 59, 0.35), 0 0 0 1px rgba(167, 243, 208, 0.3);
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 28px 16px;
+            color: var(--muted);
+            font-size: 0.9rem;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 18px;
+            border: 1.5px dashed #a7f3d0;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-top">
+        <h1>📒 دفتر التحويلات والملاحظات</h1>
+        <div class="sync-badge"><span class="dot"></span> متصل ومؤمّن</div>
+    </div>
+    <div class="summary-grid">
+        <div class="sum-card">
+            <span>إجمالي الوارد (محصل)</span>
+            <strong id="total-in">0 ج.م</strong>
+        </div>
+        <div class="sum-card">
+            <span>إجمالي الصادر (مدفوع)</span>
+            <strong id="total-out">0 ج.م</strong>
+        </div>
+    </div>
+</header>
+
+<div class="container">
+    <!-- Input Card -->
+    <div class="card">
+        <div class="card-title">➕ تسجيل حركة جديدة</div>
+        
+        <div class="type-grid">
+            <div class="type-btn active" data-type="in" onclick="selectType('in', this)">📥 وارد / تحويل لينا</div>
+            <div class="type-btn" data-type="out" onclick="selectType('out', this)">📤 صادر / دفع لحد</div>
+            <div class="type-btn" data-type="rep" onclick="selectType('rep', this)">🚚 حركة مندوب / مورد</div>
+            <div class="type-btn" data-type="note" onclick="selectType('note', this)">📝 ملحوظة عامة</div>
+        </div>
+
+        <form id="entryForm">
+            <input type="hidden" id="entryType" value="in">
+
+            <div class="form-group">
+                <label id="partyLabel">اسم العميل / المحول منه</label>
+                <input type="text" id="partyName" placeholder="مثال: سوبر ماركت الأمل / محفظة فلان" required>
+            </div>
+
+            <div class="form-group" id="amountGroup">
+                <label>المبلغ (جنيه)</label>
+                <input type="number" id="amount" placeholder="0.00" step="any">
+            </div>
+
+            <div class="form-group" id="methodGroup">
+                <label>طريقة الدفع / المحفظة</label>
+                <select id="paymentMethod">
+                    <option value="الخزنة الرئيسية">الخزنة الرئيسية</option>
+                    <option value="محفظة أ/ ياسر">محفظة أ/ ياسر</option>
+                    <option value="فودافون كاش / محفظة">فودافون كاش / محفظة إلكترونية</option>
+                    <option value="إنستاباي (InstaPay)">إنستاباي (InstaPay)</option>
+                    <option value="تحويل بنكي">تحويل بنكي</option>
+                    <option value="كاش مع مندوب">كاش مع مندوب</option>
+                    <option value="أخرى">أخرى</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>التفاصيل / الملاحظة</label>
+                <textarea id="notes" rows="2" placeholder="اكتب أي تفاصيل إضافية هنا عشان المحاسبة..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>إرفاق إسكرين شوت التحويل (اختياري)</label>
+                <div class="upload-box">
+                    <span class="upload-text">📸 اضغط هنا لاختيار صورة أو إسكرين</span>
+                    <input type="file" id="screenshot" accept="image/*" onchange="handleImage(event)">
+                </div>
+                <div id="preview-container">
+                    <img id="preview-img" src="" alt="معاينة">
+                    <button type="button" class="remove-img" onclick="clearImage()">✕</button>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-submit" id="submitBtn">حفظ وإرسال للمحاسبة ✔</button>
+        </form>
+    </div>
+
+    <!-- History Section -->
+    <div class="actions-bar">
+        <h3>🕒 آخر الحركات المسجلة</h3>
+        <button class="btn-export" onclick="exportToCSV()">📊 تصدير Excel</button>
+    </div>
+
+    <div id="logsList"></div>
+</div>
+
+<!-- Image Modal -->
+<div class="modal" id="imgModal" onclick="this.style.display='none'">
+    <img id="modalImg" src="">
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">تم الحفظ بنجاح!</div>
+
+<script>
+    // ==========================================
+    // ضعي رابط Google Apps Script هنا لربطه بالإكسل عندك
+    const GOOGLE_SCRIPT_URL = ""; 
+    // ==========================================
+
+    let entries = JSON.parse(localStorage.getItem('company_ledger_v1')) || [];
+    let currentImageBase64 = "";
+
+    const typeLabels = {
+        in: { badge: "وارد / تحويل", party: "اسم العميل / المحول منه" },
+        out: { badge: "صادر / مدفوع", party: "اسم المستلم / المورد" },
+        rep: { badge: "مندوب / مورد", party: "اسم المندوب أو الشركة الموردة" },
+        note: { badge: "ملحوظة", party: "عنوان الملحوظة / الاسم" }
+    };
+
+    function selectType(type, el) {
+        document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+        el.classList.add('active');
+        document.getElementById('entryType').value = type;
+        document.getElementById('partyLabel').innerText = typeLabels[type].party;
+        
+        const isNote = (type === 'note');
+        document.getElementById('amountGroup').style.display = isNote ? 'none' : 'block';
+        document.getElementById('methodGroup').style.display = isNote ? 'none' : 'block';
+    }
+
+    function handleImage(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = new Image();
+            img.onload = function() {
+                const canvas = document.createElement('canvas');
+                const MAX_WIDTH = 700;
+                const scaleSize = MAX_WIDTH / img.width;
+                canvas.width = MAX_WIDTH;
+                canvas.height = img.height * scaleSize;
+
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                currentImageBase64 = canvas.toDataURL('image/jpeg', 0.7);
+                
+                document.getElementById('preview-img').src = currentImageBase64;
+                document.getElementById('preview-container').style.display = 'block';
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function clearImage() {
+        currentImageBase64 = "";
+        document.getElementById('screenshot').value = "";
+        document.getElementById('preview-container').style.display = 'none';
+    }
+
+    function formatEntryDateTime(dateObj) {
+        const dayHeader = dateObj.toLocaleDateString('ar-EG', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+        });
+        const timeStr = dateObj.toLocaleTimeString('ar-EG', {
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+        return {
+            dayHeader: dayHeader,
+            fullDateTime: `${dayHeader} • الساعة ${timeStr}`
+        };
+    }
+
+    function getDayKey(item) {
+        if (item.dayGroup) return item.dayGroup;
+        if (item.id && !isNaN(item.id) && item.id > 1000000000000) {
+            return new Date(item.id).toLocaleDateString('ar-EG', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+        }
+        return item.date ? item.date.split('-')[0].trim() : 'سجلات سابقة';
+    }
+
+    function getFullDisplayDate(item) {
+        if (item.fullDateTime) return item.fullDateTime;
+        if (item.id && !isNaN(item.id) && item.id > 1000000000000) {
+            return formatEntryDateTime(new Date(item.id)).fullDateTime;
+        }
+        return item.date;
+    }
+
+    document.getElementById('entryForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const btn = document.getElementById('submitBtn');
+        btn.disabled = true;
+        btn.innerText = "جاري الحفظ...";
+
+        const type = document.getElementById('entryType').value;
+        const party = document.getElementById('partyName').value.trim();
+        const amount = parseFloat(document.getElementById('amount').value) || 0;
+        const method = type === 'note' ? '-' : document.getElementById('paymentMethod').value;
+        const notes = document.getElementById('notes').value.trim();
+
+        const now = new Date();
+        const formatted = formatEntryDateTime(now);
+
+        const newEntry = {
+            id: Date.now(),
+            date: formatted.fullDateTime,
+            dayGroup: formatted.dayHeader,
+            fullDateTime: formatted.fullDateTime,
+            type: type,
+            typeText: typeLabels[type].badge,
+            party: party,
+            amount: amount,
+            method: method,
+            notes: notes,
+            image: currentImageBase64
+        };
+
+        entries.unshift(newEntry);
+        localStorage.setItem('company_ledger_v1', JSON.stringify(entries));
+
+        if (GOOGLE_SCRIPT_URL) {
+            try {
+                await fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(newEntry)
+                });
+            } catch (err) {
+                console.error("Sync error:", err);
+            }
+        }
+
+        this.reset();
+        clearImage();
+        selectType('in', document.querySelector('.type-btn[data-type="in"]'));
+        renderLogs();
+        showToast("✅ تم تسجيل الحركة بنجاح!");
+
+        btn.disabled = false;
+        btn.innerText = "حفظ وإرسال للمحاسبة ✔";
+    });
+
+    function renderLogs() {
+        const list = document.getElementById('logsList');
+        list.innerHTML = "";
+
+        let totalIn = 0;
+        let totalOut = 0;
+        let lastDayKey = null;
+
+        if (entries.length === 0) {
+            list.innerHTML = `<div class="empty-state">لا توجد حركات مسجلة بعد.. ابدأ بتسجيل أول حركة من الأعلى 🌿</div>`;
+        }
+
+        entries.forEach((item, index) => {
+            if (item.type === 'in') totalIn += item.amount;
+            if (item.type === 'out') totalOut += item.amount;
+
+            const currentDayKey = getDayKey(item);
+            if (currentDayKey !== lastDayKey) {
+                const divider = document.createElement('div');
+                divider.className = 'day-divider';
+                divider.innerHTML = `<div class="day-badge">📅 ${currentDayKey}</div>`;
+                list.appendChild(divider);
+                lastDayKey = currentDayKey;
+            }
+
+            const displayDate = getFullDisplayDate(item);
+            const div = document.createElement('div');
+            div.className = `log-item ${item.type}`;
+            div.style.animationDelay = `${Math.min(index * 0.04, 0.35)}s`;
+            div.innerHTML = `
+                <div class="log-info">
+                    <h4>${item.party}</h4>
+                    <div class="log-meta">${item.typeText} • ${item.method}<br>🕒 ${displayDate}</div>
+                    ${item.notes ? `<div class="log-notes">${item.notes}</div>` : ''}
+                    ${item.image ? `<img src="${item.image}" class="log-thumb" onclick="openModal('${item.image}')">` : ''}
+                </div>
+                <div style="text-align: left; flex-shrink: 0;">
+                    ${item.amount > 0 ? `<div class="log-amount ${item.type}">${item.amount.toLocaleString()} ج.م</div>` : ''}
+                    <button class="btn-del" onclick="deleteItem(${item.id})">حذف</button>
+                </div>
+            `;
+            list.appendChild(div);
+        });
+
+        document.getElementById('total-in').innerText = totalIn.toLocaleString() + " ج.م";
+        document.getElementById('total-out').innerText = totalOut.toLocaleString() + " ج.م";
+    }
+
+    function deleteItem(id) {
+        if (!confirm("هل أنت متأكد من حذف هذا السجل؟")) return;
+        entries = entries.filter(item => item.id !== id);
+        localStorage.setItem('company_ledger_v1', JSON.stringify(entries));
+        renderLogs();
+    }
+
+    function openModal(src) {
+        document.getElementById('modalImg').src = src;
+        document.getElementById('imgModal').style.display = 'flex';
+    }
+
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.innerText = msg;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    function exportToCSV() {
+        if (entries.length === 0) return alert("لا توجد بيانات لتصديرها");
+        let csv = "\uFEFFالتاريخ واليوم والساعة,النوع,الاسم/الجهة,المبلغ,طريقة الدفع,ملاحظات\n";
+        entries.forEach(r => {
+            const fullDate = getFullDisplayDate(r);
+            csv += `"${fullDate}","${r.typeText}","${r.party}","${r.amount}","${r.method}","${r.notes.replace(/"/g, '""')}"\n`;
+        });
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `تقرير_التحويلات_${new Date().toISOString().slice(0,10)}.csv`;
+        link.click();
+    }
+
+    renderLogs();
+</script>
+</body>
+</html>
